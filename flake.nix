@@ -16,7 +16,7 @@
       devShells.${system}.default = pkgs.mkShell {
         packages = with pkgs; [
           rust cargo-leptos cargo-generate
-          wasm-bindgen-cli dart-sass
+          wasm-bindgen-cli dart-sass binaryen
           pkg-config openssl
         ];
       };
