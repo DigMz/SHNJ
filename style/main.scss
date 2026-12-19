@@ -15,4 +15,11 @@ A {
 
 canvas {
     border: 2px solid #333;
+    /* The canvas is focusable so it can receive key events; suppress the
+       default focus ring in favour of a border change. */
+    outline: none;
+}
+
+canvas:focus {
+    border-color: #00ff80;
 }

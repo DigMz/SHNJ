@@ -1,0 +1,9 @@
+[package]
+name = "shnj-core"
+version = "0.1.0"
+edition = "2021"
+
+# Intentionally dependency-free: this crate is compiled for both the native
+# SDL3 frontend and the wasm32-unknown-unknown hydrate bundle, so it must not
+# pull in anything platform-specific.
+[dependencies]

@@ -1,3 +1,6 @@
+[workspace]
+members = ["shnj-core"]
+
 [package]
 name = "shnj"
 version = "0.1.0"
@@ -5,6 +8,13 @@ edition = "2021"
 
 [lib]
 crate-type = ["cdylib", "rlib"]
+
+# Guarded so `cargo leptos` (ssr/hydrate) never attempts to build the SDL3
+# frontend, which would fail on the optional sdl3 dependency.
+[[bin]]
+name = "native"
+path = "src/bin/native.rs"
+required-features = ["native"]
 
 [dependencies]
 leptos = { version = "0.8.0" }
@@ -16,12 +26,34 @@ leptos_meta = { version = "0.8.0" }
 tokio = { version = "1", features = ["rt-multi-thread"], optional = true }
 wasm-bindgen = { version = "0.2.106", optional = true }
 
+# Shared rendering core. Only the two rendering frontends (browser canvas and
+# native SDL3) use it; the SSR server never rasterizes, so it is optional and
+# pulled in by those features rather than built unconditionally.
+shnj-core = { path = "shnj-core", optional = true }
+
+# Native SDL3 frontend only. SDL3 cannot build for wasm32-unknown-unknown
+# (no libc on bare wasm), so it must never enter the hydrate bundle.
+sdl3 = { version = "0.23", optional = true }
+
+# Browser canvas access for the hydrate bundle.
+web-sys = { version = "0.3", optional = true, features = [
+    "HtmlCanvasElement",
+    "CanvasRenderingContext2d",
+    "ImageData",
+] }
+
 [features]
 hydrate = [
     "leptos/hydrate",
     "dep:console_error_panic_hook",
     "dep:wasm-bindgen",
+    "dep:web-sys",
+    "dep:shnj-core",
 ]
+
+# Desktop SDL3 frontend: `cargo run --no-default-features --features native --bin native`.
+# Deliberately excluded from lib-features/bin-features below.
+native = ["dep:sdl3", "dep:shnj-core"]
 ssr = [
     "dep:axum",
     "dep:tokio",
@@ -42,6 +74,9 @@ panic = "abort"
 [package.metadata.leptos]
 # The name used by wasm-bindgen/cargo-leptos for the JS/WASM bundle. Defaults to the crate name
 output-name = "shnj"
+
+# Disambiguates the server binary from the `native` SDL3 frontend bin target.
+bin-target = "shnj"
 
 # The site root folder is where cargo-leptos generate all output. WARNING: all content of this folder will be erased on a rebuild. Use it in your server setup.
 site-root = "target/site"
